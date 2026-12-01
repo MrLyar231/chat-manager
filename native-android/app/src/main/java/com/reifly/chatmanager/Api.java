@@ -45,6 +45,14 @@ public final class Api {
         return c.getSharedPreferences("chat", Context.MODE_PRIVATE).getString("username", "");
     }
 
+    static void saveUserId(Context c, int id) {
+        c.getSharedPreferences("chat", Context.MODE_PRIVATE).edit().putInt("userId", id).apply();
+    }
+
+    static int userId(Context c) {
+        return c.getSharedPreferences("chat", Context.MODE_PRIVATE).getInt("userId", 0);
+    }
+
     static JSONObject call(String method, String path, JSONObject body, Context c) throws Exception {
         Request.Builder r = new Request.Builder().url(BASE + "/api" + path);
         String t = c == null ? "" : token(c);

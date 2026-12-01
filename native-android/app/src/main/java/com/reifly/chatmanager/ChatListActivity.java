@@ -3,11 +3,7 @@ package com.reifly.chatmanager;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Toast;
 
@@ -19,27 +15,17 @@ import java.util.List;
 
 public class ChatListActivity extends Activity {
     private final List<JSONObject> chats = new ArrayList<>();
-    private ArrayAdapter<String> adapter;
+    private ChatListAdapter adapter;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
-
-        ListView list = new ListView(this);
-        list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
+        setContentView(R.layout.activity_chat_list);
+        ListView list = findViewById(R.id.chatListView);
+        adapter = new ChatListAdapter(this, chats);
         list.setAdapter(adapter);
-        root.addView(list);
 
-        Button logout = new Button(this);
-        logout.setText("Выйти");
-        root.addView(logout);
-        setContentView(root);
-
-        list.setOnItemClickListener((parent, v, pos, id) -> {
+        list.setOnItemClickListener((p, v, pos, id) -> {
             JSONObject c = chats.get(pos);
             Intent i = new Intent(this, ChatActivity.class);
             i.putExtra("chatId", c.optInt("id"));
@@ -49,32 +35,23 @@ public class ChatListActivity extends Activity {
             startActivity(i);
         });
 
-        logout.setOnClickListener(v -> {
+        findViewById(R.id.logoutBtn).setOnClickListener(v -> {
             Api.saveToken(this, "");
             startActivity(new Intent(this, MainActivity.class));
             finish();
         });
-
         load();
     }
 
-    @Override
-    protected void onResume() { super.onResume(); load(); }
+    @Override protected void onResume() { super.onResume(); load(); }
 
     private void load() {
         new Thread(() -> {
             try {
                 JSONArray arr = Api.get("/chats", this).getJSONArray("array");
                 chats.clear();
-                List<String> names = new ArrayList<>();
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject c = arr.getJSONObject(i);
-                    chats.add(c);
-                    names.add(c.optString("name"));
-                }
-                runOnUiThread(() -> {
-                    adapter.clear(); adapter.addAll(names); adapter.notifyDataSetChanged();
-                });
+                for (int i = 0; i < arr.length(); i++) chats.add(arr.getJSONObject(i));
+                runOnUiThread(() -> adapter.notifyDataSetChanged());
             } catch (Exception e) {
                 final String m = e.getMessage();
                 runOnUiThread(() -> toast(m == null ? "Ошибка сети" : m));
