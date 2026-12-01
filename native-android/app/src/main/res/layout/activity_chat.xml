@@ -28,6 +28,9 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical"
         android:background="@color/tg_header" android:padding="8dp">
+        <Button android:id="@+id/attachBtn" android:layout_width="40dp" android:layout_height="44dp"
+            android:text="📎" android:background="@android:color/transparent" android:textColor="@color/tg_blue"
+            android:textSize="18sp" android:minWidth="40dp" android:padding="0dp"/>
         <EditText android:id="@+id/messageEdit" android:layout_width="0dp" android:layout_height="44dp"
             android:layout_weight="1" android:hint="Сообщение..."
             android:background="@drawable/edit_bg" android:paddingStart="16dp" android:paddingEnd="16dp"

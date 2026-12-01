@@ -34,10 +34,24 @@ public class MessageAdapter extends BaseAdapter {
         author.setVisibility(mine ? View.GONE : View.VISIBLE);
         author.setText("@" + m.optString("username", ""));
         TextView text = v.findViewById(R.id.messageText);
+        android.widget.ImageView image = v.findViewById(R.id.messageImage);
         int max = (int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.78f);
         text.setMaxWidth(max);
         String s = m.optString("text", "");
         if (s.startsWith("enc:v1:")) s = "🔒 Зашифрованное сообщение";
+        String media = m.optString("media", "");
+        if (media.startsWith("data:image")) {
+            try {
+                byte[] bytes = android.util.Base64.decode(media.substring(media.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                image.setImageBitmap(bm);
+                image.setVisibility(android.view.View.VISIBLE);
+                text.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            } catch (Exception e) { image.setVisibility(android.view.View.GONE); }
+        } else {
+            image.setVisibility(android.view.View.GONE);
+            text.setVisibility(android.view.View.VISIBLE);
+        }
         text.setText(s);
         text.setBackgroundResource(mine ? R.drawable.bubble_out : R.drawable.bubble_in);
 

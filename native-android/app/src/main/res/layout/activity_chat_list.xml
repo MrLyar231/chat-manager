@@ -23,4 +23,17 @@
         android:layout_height="0dp" android:layout_weight="1"
         android:divider="#202B38" android:dividerHeight="1dp"
         android:cacheColorHint="@android:color/transparent"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:background="@color/tg_header">
+        <Button android:id="@+id/navChats" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:text="💬 Чата" android:background="@android:color/transparent"
+            android:textColor="@color/tg_blue" android:textSize="11sp"/>
+        <Button android:id="@+id/navPeople" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:text="👥 Люди" android:background="@android:color/transparent"
+            android:textColor="@color/tg_muted" android:textSize="11sp"/>
+        <Button android:id="@+id/navProfile" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:text="⚙ Профиль" android:background="@android:color/transparent"
+            android:textColor="@color/tg_muted" android:textSize="11sp"/>
+    </LinearLayout>
 </LinearLayout>

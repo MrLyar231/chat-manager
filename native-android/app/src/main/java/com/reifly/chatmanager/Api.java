@@ -41,10 +41,6 @@ public final class Api {
         c.getSharedPreferences("chat", Context.MODE_PRIVATE).edit().putString("username", value).apply();
     }
 
-    static String username(Context c) {
-        return c.getSharedPreferences("chat", Context.MODE_PRIVATE).getString("username", "");
-    }
-
     static void saveUserId(Context c, int id) {
         c.getSharedPreferences("chat", Context.MODE_PRIVATE).edit().putInt("userId", id).apply();
     }

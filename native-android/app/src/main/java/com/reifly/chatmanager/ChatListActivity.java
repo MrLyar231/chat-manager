@@ -3,7 +3,6 @@ package com.reifly.chatmanager;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
 import android.widget.ListView;
 import android.widget.Toast;
 
@@ -40,6 +39,9 @@ public class ChatListActivity extends Activity {
             startActivity(new Intent(this, MainActivity.class));
             finish();
         });
+        findViewById(R.id.navPeople).setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
+        findViewById(R.id.navProfile).setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
+        findViewById(R.id.navChats).setOnClickListener(v -> load());
         load();
     }
 
