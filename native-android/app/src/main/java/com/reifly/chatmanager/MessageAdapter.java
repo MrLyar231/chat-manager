@@ -34,6 +34,8 @@ public class MessageAdapter extends BaseAdapter {
         author.setVisibility(mine ? View.GONE : View.VISIBLE);
         author.setText("@" + m.optString("username", ""));
         TextView text = v.findViewById(R.id.messageText);
+        int max = (int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.78f);
+        text.setMaxWidth(max);
         String s = m.optString("text", "");
         if (s.startsWith("enc:v1:")) s = "🔒 Зашифрованное сообщение";
         text.setText(s);
