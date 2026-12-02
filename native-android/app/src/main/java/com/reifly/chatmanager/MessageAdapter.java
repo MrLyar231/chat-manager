@@ -100,7 +100,9 @@ public class MessageAdapter extends BaseAdapter {
             Iterator<String> it = o.keys();
             while (it.hasNext()) {
                 String e = it.next();
-                out.append(e).append(o.optInt(e)).append(' ');
+                org.json.JSONArray arr = o.optJSONArray(e);
+                int count = arr != null ? arr.length() : o.optInt(e, 0);
+                out.append(e).append(' ').append(count).append("  ");
             }
         } catch (Exception ignored) {}
         return out.toString().trim();

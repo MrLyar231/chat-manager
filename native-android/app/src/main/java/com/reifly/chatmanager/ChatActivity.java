@@ -55,17 +55,7 @@ public class ChatActivity extends Activity {
                     cb.setPrimaryClip(android.content.ClipData.newPlainText("message", m.optString("text")));
                     toast("Скопировано");
                 } else if (which == 1) {
-                    CharSequence[] emojis = {"👍","🔥","❤️","😂","😮","😢","🙏","💯"};
-                    new android.app.AlertDialog.Builder(this).setItems(emojis, (ed, ew) -> {
-                        JSONObject rb = new JSONObject();
-                        try { rb.put("emoji", emojis[ew].toString()); } catch (Exception ignored) {}
-                        new Thread(() -> {
-                            try {
-                                JSONObject updated = Api.post("/messages/" + mid + "/react", rb, this);
-                                runOnUiThread(() -> { messages.set(pos, updated); adapter.notifyDataSetChanged(); });
-                            } catch (Exception ex) { final String mm = ex.getMessage(); runOnUiThread(() -> toast(mm)); }
-                        }).start();
-                    }).show();
+                    showReactionPicker(pos, m);
                 } else if (which == 2 && mine) {
                     android.widget.EditText e = new android.widget.EditText(this);
                     e.setText(m.optString("text"));
@@ -296,6 +286,60 @@ public class ChatActivity extends Activity {
         bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, out);
         sendMedia("data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.DEFAULT), "sticker");
     }
+
+    private void showReactionPicker(int pos, JSONObject msg) {
+        final String[] emojis = {"👍", "🔥", "❤️", "😂", "😮", "😢", "🙏", "💯", "🥰", "👏", "🎉", "💪"};
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER);
+        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        for (String e : emojis) {
+            android.widget.Button b = new android.widget.Button(this);
+            b.setText(e);
+            b.setTextSize(22);
+            b.setBackgroundResource(R.drawable.reaction_bg);
+            b.setPadding(pad, pad, pad, pad);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            android.widget.LinearLayout.LayoutParams lp =
+                    new android.widget.LinearLayout.LayoutParams(-2, -2);
+            lp.setMargins(4, 4, 4, 4);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(v -> {
+                JSONObject body = new JSONObject();
+                try { body.put("emoji", e); } catch (Exception ignored) {}
+                new Thread(() -> {
+                    try {
+                        JSONObject updated = Api.post("/messages/" + msg.optInt("id") + "/react", body, this);
+                        runOnUiThread(() -> { messages.set(pos, updated); adapter.notifyDataSetChanged(); });
+                    } catch (Exception ex) {
+                        final String mm = ex.getMessage();
+                        runOnUiThread(() -> toast(mm == null ? "Ошибка" : mm));
+                    }
+                }).start();
+                pickerDialog.dismiss();
+            });
+            row.addView(b);
+        }
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
+        scroll.addView(row);
+        scroll.setPadding(pad, pad, pad, pad);
+        pickerDialog = new android.app.AlertDialog.Builder(this)
+                .setView(scroll)
+                .create();
+        android.view.Window w = pickerDialog.getWindow();
+        if (w != null) {
+            w.setGravity(android.view.Gravity.BOTTOM);
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            android.view.WindowManager.LayoutParams lp = w.getAttributes();
+            lp.width = android.view.WindowManager.LayoutParams.MATCH_PARENT;
+            lp.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+            lp.y = 16;
+            w.setAttributes(lp);
+        }
+        pickerDialog.show();
+    }
+    private android.app.AlertDialog pickerDialog;
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 }
