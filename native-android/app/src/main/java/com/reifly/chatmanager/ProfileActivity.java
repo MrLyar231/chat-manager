@@ -6,7 +6,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.util.Base64;
 import android.widget.Button;
 import android.widget.EditText;
@@ -34,9 +33,10 @@ public class ProfileActivity extends Activity {
         load(name, user, bio);
 
         findViewById(R.id.pickAvatarBtn).setOnClickListener(v -> {
-            Intent i = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("image/*");
-            startActivityForResult(i, PICK_IMAGE);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(Intent.createChooser(i, "Выберите фото"), PICK_IMAGE);
         });
 
         findViewById(R.id.saveProfileBtn).setOnClickListener(v -> {
@@ -94,7 +94,7 @@ public class ProfileActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != PICK_IMAGE || res != RESULT_OK || data == null) return;
+        if (req != PICK_IMAGE || res != RESULT_OK || data == null || data.getData() == null) return;
         try {
             InputStream in = getContentResolver().openInputStream(data.getData());
             Bitmap bm = BitmapFactory.decodeStream(in);

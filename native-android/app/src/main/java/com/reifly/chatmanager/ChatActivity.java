@@ -188,14 +188,15 @@ public class ChatActivity extends Activity {
     }
 
     private void pick(android.net.Uri uri, String type, int code) {
-        Intent i = new Intent(Intent.ACTION_PICK, uri);
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
         i.setType(type);
-        startActivityForResult(i, code);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(Intent.createChooser(i, "Выберите файл"), code);
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) return;
         try {
             if (req == PICK_MEDIA || req == ADD_STICKER) {
                 java.io.InputStream in = getContentResolver().openInputStream(data.getData());
