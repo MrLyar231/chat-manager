@@ -26,3 +26,5 @@ android-app/www/
 native-android/.gradle/
 native-android/app/build/
 native-android/local.properties
+
+native-android/build/
