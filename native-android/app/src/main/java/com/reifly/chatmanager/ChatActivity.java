@@ -20,6 +20,9 @@ import okhttp3.WebSocketListener;
 
 public class ChatActivity extends Activity {
     private static final int PICK_MEDIA = 12;
+    private static final int PICK_VIDEO = 13;
+    private static final int PICK_CIRCLE = 14;
+    private static final int ADD_STICKER = 15;
     private int chatId;
     private final List<JSONObject> messages = new ArrayList<>();
     private MessageAdapter adapter;
@@ -41,9 +44,10 @@ public class ChatActivity extends Activity {
         list.setOnItemLongClickListener((p, v, pos, id) -> {
             JSONObject m = messages.get(pos);
             final int mid = m.optInt("id");
-            CharSequence[] opts = m.optInt("user_id") == Api.userId(this)
-                    ? new CharSequence[]{"Копировать", "Изменить", "Удалить"}
-                    : new CharSequence[]{"Копировать"};
+            boolean mine = m.optInt("user_id") == Api.userId(this);
+            CharSequence[] opts = mine
+                    ? new CharSequence[]{"Копировать", "Реакция", "Изменить", "Удалить"}
+                    : new CharSequence[]{"Копировать", "Реакция"};
             new android.app.AlertDialog.Builder(this).setItems(opts, (d, which) -> {
                 if (which == 0) {
                     android.content.ClipboardManager cb = (android.content.ClipboardManager)
@@ -51,6 +55,18 @@ public class ChatActivity extends Activity {
                     cb.setPrimaryClip(android.content.ClipData.newPlainText("message", m.optString("text")));
                     toast("Скопировано");
                 } else if (which == 1) {
+                    CharSequence[] emojis = {"👍","🔥","❤️","😂","😮","😢","🙏","💯"};
+                    new android.app.AlertDialog.Builder(this).setItems(emojis, (ed, ew) -> {
+                        JSONObject rb = new JSONObject();
+                        try { rb.put("emoji", emojis[ew].toString()); } catch (Exception ignored) {}
+                        new Thread(() -> {
+                            try {
+                                JSONObject updated = Api.post("/messages/" + mid + "/react", rb, this);
+                                runOnUiThread(() -> { messages.set(pos, updated); adapter.notifyDataSetChanged(); });
+                            } catch (Exception ex) { final String mm = ex.getMessage(); runOnUiThread(() -> toast(mm)); }
+                        }).start();
+                    }).show();
+                } else if (which == 2 && mine) {
                     android.widget.EditText e = new android.widget.EditText(this);
                     e.setText(m.optString("text"));
                     new android.app.AlertDialog.Builder(this).setTitle("Изменить сообщение")
@@ -63,7 +79,7 @@ public class ChatActivity extends Activity {
                                 } catch (Exception ex) { final String mm = ex.getMessage(); runOnUiThread(() -> toast(mm)); }
                             }).start())
                             .setNegativeButton("Отмена", null).show();
-                } else if (which == 2) {
+                } else if (which == 3 && mine) {
                     new android.app.AlertDialog.Builder(this).setTitle("Удалить сообщение?")
                             .setPositiveButton("Удалить", (dd, w) -> new Thread(() -> {
                                 try { Api.call("DELETE", "/messages/" + mid + "/delete", null, this); }
@@ -77,11 +93,40 @@ public class ChatActivity extends Activity {
         });
 
         findViewById(R.id.backBtn).setOnClickListener(v -> finish());
-        findViewById(R.id.attachBtn).setOnClickListener(v -> {
-            Intent i = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-            i.setType("image/*");
-            startActivityForResult(i, PICK_MEDIA);
+        findViewById(R.id.chatMore).setOnClickListener(v -> {
+            boolean group = getIntent().getBooleanExtra("isGroup", false);
+            CharSequence[] opts = group
+                    ? new CharSequence[]{"Участники", "Покинуть чат"}
+                    : new CharSequence[]{"Участники"};
+            new android.app.AlertDialog.Builder(this).setTitle("Чат").setItems(opts, (d, w) -> {
+                if (w == 0) {
+                    new Thread(() -> {
+                        try {
+                            JSONObject info = Api.get("/chats/" + chatId + "/members", this);
+                            final int n = info.getJSONArray("members").length();
+                            runOnUiThread(() -> toast("Участников: " + n));
+                        } catch (Exception e) { final String m = e.getMessage(); runOnUiThread(() -> toast(m)); }
+                    }).start();
+                } else {
+                    new Thread(() -> {
+                        try {
+                            Api.post("/chats/" + chatId + "/leave", new JSONObject(), this);
+                            runOnUiThread(() -> { toast("Вы покинули чат"); finish(); });
+                        } catch (Exception e) { final String m = e.getMessage(); runOnUiThread(() -> toast(m)); }
+                    }).start();
+                }
+            }).show();
         });
+        findViewById(R.id.attachBtn).setOnClickListener(v ->
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Прикрепить")
+                .setItems(new CharSequence[]{"🖼 Фото", "🎬 Видео со звуком", "⭕ Кружок", "😊 Стикер"}, (d, w) -> {
+                    if (w == 0) pick(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*", PICK_MEDIA);
+                    else if (w == 1) pick(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*", PICK_VIDEO);
+                    else if (w == 2) pick(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*", PICK_CIRCLE);
+                    else showStickerPicker();
+                }).show()
+        );
         EditText input = findViewById(R.id.messageEdit);
         findViewById(R.id.sendBtn).setOnClickListener(v -> {
             String text = input.getText().toString().trim();
@@ -142,30 +187,113 @@ public class ChatActivity extends Activity {
         });
     }
 
+    private void pick(android.net.Uri uri, String type, int code) {
+        Intent i = new Intent(Intent.ACTION_PICK, uri);
+        i.setType(type);
+        startActivityForResult(i, code);
+    }
+
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != PICK_MEDIA || res != RESULT_OK || data == null) return;
+        if (res != RESULT_OK || data == null) return;
         try {
-            java.io.InputStream in = getContentResolver().openInputStream(data.getData());
-            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
-            in.close();
-            float scale = Math.min(1f, 1280f / Math.max(bm.getWidth(), bm.getHeight()));
-            bm = android.graphics.Bitmap.createScaledBitmap(bm, (int)(bm.getWidth()*scale), (int)(bm.getHeight()*scale), true);
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, out);
-            String dataUrl = "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.DEFAULT);
-            JSONObject media = new JSONObject().put("data", dataUrl).put("type", "image/jpeg");
-            JSONObject body = new JSONObject().put("text", "").put("media", media);
-            new Thread(() -> {
-                try {
-                    JSONObject msg = Api.post("/chats/" + chatId + "/messages", body, this);
-                    runOnUiThread(() -> { messages.add(msg); adapter.notifyDataSetChanged(); });
-                } catch (Exception e) {
-                    final String m = e.getMessage();
-                    runOnUiThread(() -> toast(m == null ? "Ошибка" : m));
+            if (req == PICK_MEDIA || req == ADD_STICKER) {
+                java.io.InputStream in = getContentResolver().openInputStream(data.getData());
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
+                in.close();
+                float scale = Math.min(1f, (req == ADD_STICKER ? 256 : 1280) / (float) Math.max(bm.getWidth(), bm.getHeight()));
+                bm = android.graphics.Bitmap.createScaledBitmap(bm, (int)(bm.getWidth()*scale), (int)(bm.getHeight()*scale), true);
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 85, out);
+                String dataUrl = "data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.DEFAULT);
+                if (req == ADD_STICKER) { saveSticker(dataUrl); toast("Стикер добавлен"); }
+                else sendMedia(dataUrl, "image/png");
+            } else if (req == PICK_VIDEO || req == PICK_CIRCLE) {
+                java.io.InputStream in = getContentResolver().openInputStream(data.getData());
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n; int total = 0;
+                while ((n = in.read(buf)) != -1) {
+                    total += n;
+                    if (total > 5 * 1024 * 1024) { toast("Видео слишком большое (максимум 5 МБ)"); return; }
+                    out.write(buf, 0, n);
                 }
-            }).start();
-        } catch (Exception e) { toast("Не удалось прочитать фото"); }
+                in.close();
+                String dataUrl = "data:video/mp4;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.DEFAULT);
+                sendMedia(dataUrl, req == PICK_CIRCLE ? "circle" : "video/mp4");
+            }
+        } catch (Exception e) { toast("Не удалось прочитать файл"); }
+    }
+
+    private void sendMedia(String dataUrl, String type) {
+        JSONObject media = new JSONObject();
+        try { media.put("data", dataUrl); media.put("type", type); } catch (Exception ignored) {}
+        JSONObject body = new JSONObject();
+        try { body.put("text", ""); body.put("media", media); } catch (Exception ignored) {}
+        new Thread(() -> {
+            try {
+                JSONObject msg = Api.post("/chats/" + chatId + "/messages", body, this);
+                runOnUiThread(() -> { messages.add(msg); adapter.notifyDataSetChanged(); });
+            } catch (Exception e) {
+                final String m = e.getMessage();
+                runOnUiThread(() -> toast(m == null ? "Ошибка" : m));
+            }
+        }).start();
+    }
+
+    private static final String[][] STICKER_PACKS = {
+        {"😀","😂","🥰","😎","🤔","😭","🔥","👍","🙏","💯"},
+        {"❤️","💔","💖","💙","💚","💜","🧡","🖤","💝","💕"},
+        {"🐶","🐱","🦊","🐻","🐼","🐨","🐯","🦁","🐸","🐵"}
+    };
+    private static final String[] PACK_NAMES = {"Смайлы", "Сердца", "Животные", "Мои стикеры", "＋ Создать стикер"};
+
+    private void showStickerPicker() {
+        new android.app.AlertDialog.Builder(this).setTitle("Стикеры")
+            .setItems(PACK_NAMES, (d, w) -> {
+                if (w < 3) {
+                    CharSequence[] pack = STICKER_PACKS[w];
+                    new android.app.AlertDialog.Builder(this).setTitle(PACK_NAMES[w])
+                        .setItems(pack, (dd, ww) -> sendSticker(pack[ww].toString())).show();
+                } else if (w == 3) {
+                    String[] mine = myStickers();
+                    if (mine.length == 0) { toast("Своих стикеров пока нет"); return; }
+                    new android.app.AlertDialog.Builder(this).setTitle("Мои стикеры")
+                        .setItems(mine, (dd, ww) -> sendMedia(mine[ww], "sticker")).show();
+                } else {
+                    pick(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*", ADD_STICKER);
+                }
+            }).show();
+    }
+
+    private String[] myStickers() {
+        String raw = getSharedPreferences("chat", MODE_PRIVATE).getString("stickers", "[]");
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(raw);
+            String[] out = new String[arr.length()];
+            for (int i = 0; i < arr.length(); i++) out[i] = arr.getString(i);
+            return out;
+        } catch (Exception e) { return new String[0]; }
+    }
+
+    private void saveSticker(String dataUrl) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(getSharedPreferences("chat", MODE_PRIVATE)
+                    .getString("stickers", "[]"));
+            arr.put(dataUrl);
+            getSharedPreferences("chat", MODE_PRIVATE).edit().putString("stickers", arr.toString()).apply();
+        } catch (Exception e) { toast("Ошибка сохранения"); }
+    }
+
+    private void sendSticker(String emoji) {
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(bm);
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setTextSize(150);
+        p.setTextAlign(android.graphics.Paint.Align.CENTER);
+        c.drawText(emoji, 128, 185, p);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, out);
+        sendMedia("data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.DEFAULT), "sticker");
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }

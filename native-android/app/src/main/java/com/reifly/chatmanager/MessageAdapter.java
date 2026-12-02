@@ -1,16 +1,24 @@
 package com.reifly.chatmanager;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.VideoView;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Base64;
+import java.util.Iterator;
 import java.util.List;
 
 public class MessageAdapter extends BaseAdapter {
@@ -33,33 +41,82 @@ public class MessageAdapter extends BaseAdapter {
         TextView author = v.findViewById(R.id.messageAuthor);
         author.setVisibility(mine ? View.GONE : View.VISIBLE);
         author.setText("@" + m.optString("username", ""));
+
         TextView text = v.findViewById(R.id.messageText);
-        android.widget.ImageView image = v.findViewById(R.id.messageImage);
+        TextView reactions = v.findViewById(R.id.messageReactions);
+        ImageView image = v.findViewById(R.id.messageImage);
         int max = (int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.78f);
         text.setMaxWidth(max);
+        image.setMaxWidth(max);
+
         String s = m.optString("text", "");
         if (s.startsWith("enc:v1:")) s = "🔒 Зашифрованное сообщение";
         String media = m.optString("media", "");
+        String type = m.optString("media_type", "");
+
+        image.setVisibility(View.GONE);
+        text.setVisibility(View.VISIBLE);
+        text.setBackgroundResource(mine ? R.drawable.bubble_out : R.drawable.bubble_in);
+
         if (media.startsWith("data:image")) {
             try {
-                byte[] bytes = android.util.Base64.decode(media.substring(media.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                byte[] bytes = Base64.getDecoder().decode(media.substring(media.indexOf(',') + 1));
                 android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                 image.setImageBitmap(bm);
-                image.setVisibility(android.view.View.VISIBLE);
-                text.setVisibility(s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-            } catch (Exception e) { image.setVisibility(android.view.View.GONE); }
+                image.setVisibility(View.VISIBLE);
+                if (type.equals("sticker")) {
+                    image.setBackground(null);
+                    text.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+                if (s.isEmpty()) text.setVisibility(View.GONE);
+            } catch (Exception e) { image.setVisibility(View.GONE); }
+        } else if (media.startsWith("data:video") || type.equals("circle") || type.equals("video/mp4")) {
+            text.setText(type.equals("circle") ? "⭕ Кружок — нажмите" : "🎬 Видео — нажмите");
+            text.setOnClickListener(vv -> playVideo(media));
         } else {
-            image.setVisibility(android.view.View.GONE);
-            text.setVisibility(android.view.View.VISIBLE);
+            text.setText(s);
         }
-        text.setText(s);
-        text.setBackgroundResource(mine ? R.drawable.bubble_out : R.drawable.bubble_in);
+
+        String rs = formatReactions(m.optString("reactions", ""));
+        reactions.setText(rs);
+        reactions.setVisibility(rs.isEmpty() ? View.GONE : View.VISIBLE);
 
         LinearLayout root = (LinearLayout) v;
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) text.getLayoutParams();
         lp.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
         text.setLayoutParams(lp);
+        LinearLayout.LayoutParams ip = (LinearLayout.LayoutParams) image.getLayoutParams();
+        ip.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
+        image.setLayoutParams(ip);
         root.setGravity(mine ? Gravity.RIGHT : Gravity.LEFT);
         return v;
+    }
+
+    private String formatReactions(String json) {
+        if (json.isEmpty() || json.equals("{}")) return "";
+        StringBuilder out = new StringBuilder();
+        try {
+            JSONObject o = new JSONObject(json);
+            Iterator<String> it = o.keys();
+            while (it.hasNext()) {
+                String e = it.next();
+                out.append(e).append(o.optInt(e)).append(' ');
+            }
+        } catch (Exception ignored) {}
+        return out.toString().trim();
+    }
+
+    private void playVideo(String dataUrl) {
+        try {
+            byte[] bytes = Base64.getDecoder().decode(dataUrl.substring(dataUrl.indexOf(',') + 1));
+            File f = new File(ctx.getCacheDir(), "media_" + System.currentTimeMillis() + ".mp4");
+            FileOutputStream out = new FileOutputStream(f);
+            out.write(bytes); out.close();
+            VideoView vv = new VideoView(ctx);
+            vv.setVideoPath(f.getAbsolutePath());
+            new AlertDialog.Builder(ctx).setView(vv)
+                    .setPositiveButton("Закрыть", (d, w) -> vv.stopPlayback()).show();
+            vv.start();
+        } catch (Exception e) { Toast.makeText(ctx, "Не удалось открыть видео", Toast.LENGTH_SHORT).show(); }
     }
 }

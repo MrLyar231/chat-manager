@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/tg_bg" android:fitsSystemWindows="true">
+    <EditText android:id="@+id/groupName" android:layout_width="match_parent" android:layout_height="48dp"
+        android:hint="Название группы" android:background="@drawable/edit_bg"
+        android:layout_margin="10dp" android:paddingStart="14dp"
+        android:textColor="@color/tg_text" android:textColorHint="@color/tg_muted"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Выберите участников" android:textColor="@color/tg_muted"
+        android:paddingStart="14dp" android:textSize="12sp"/>
+    <ListView android:id="@+id/groupPeople" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:choiceMode="multipleChoice"
+        android:divider="#202B38" android:dividerHeight="1dp"/>
+    <Button android:id="@+id/createGroupBtn" android:layout_width="match_parent" android:layout_height="48dp"
+        android:text="Создать группу" android:background="@drawable/btn_bg" android:textColor="#FFFFFF"
+        android:textStyle="bold" android:layout_margin="10dp"/>
+</LinearLayout>

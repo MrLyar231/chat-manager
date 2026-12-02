@@ -1,39 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@color/tg_bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/tg_bg" android:fitsSystemWindows="true">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
-        android:orientation="horizontal" android:background="@color/tg_header"
-        android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp">
-        <TextView android:layout_width="36dp" android:layout_height="36dp"
+    <LinearLayout android:id="@+id/contentRoot"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+            android:orientation="horizontal" android:background="@color/tg_header"
+            android:gravity="center_vertical" android:paddingStart="6dp" android:paddingEnd="10dp">
+            <Button android:id="@+id/menuBtn" android:layout_width="40dp" android:layout_height="40dp"
+                android:text="☰" android:background="@android:color/transparent" android:textColor="#FFFFFF"
+                android:textSize="20sp" android:minWidth="40dp" android:padding="0dp"/>
+            <TextView android:id="@+id/headerAvatar" android:layout_width="36dp" android:layout_height="36dp"
+                android:background="@drawable/avatar_bg" android:gravity="center"
+                android:textColor="#FFFFFF" android:textStyle="bold" android:text="M"/>
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:layout_marginStart="10dp"
+                android:text="Chat Manager" android:textColor="@color/tg_text"
+                android:textSize="17sp" android:textStyle="bold"/>
+            <Button android:id="@+id/newGroupBtn" android:layout_width="36dp" android:layout_height="36dp"
+                android:text="+" android:background="@drawable/send_bg" android:textColor="#FFFFFF"
+                android:textSize="20sp" android:minWidth="36dp" android:padding="0dp" android:layout_marginEnd="6dp"/>
+        </LinearLayout>
+
+        <ListView android:id="@+id/chatListView" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1"
+            android:divider="#202B38" android:dividerHeight="1dp"
+            android:cacheColorHint="@android:color/transparent"/>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+            android:orientation="horizontal" android:background="@color/tg_header">
+            <Button android:id="@+id/navChats" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:text="💬 Чаты" android:background="@android:color/transparent"
+                android:textColor="@color/tg_blue" android:textSize="11sp"/>
+            <Button android:id="@+id/navPeople" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:text="👥 Люди" android:background="@android:color/transparent"
+                android:textColor="@color/tg_muted" android:textSize="11sp"/>
+            <Button android:id="@+id/navProfile" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:text="⚙ Профиль" android:background="@android:color/transparent"
+                android:textColor="@color/tg_muted" android:textSize="11sp"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <View android:id="@+id/drawerOverlay" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#99000000" android:visibility="gone"/>
+
+    <LinearLayout android:id="@+id/drawer" android:layout_width="280dp" android:layout_height="match_parent"
+        android:orientation="vertical" android:background="@color/tg_header" android:padding="16dp">
+        <TextView android:id="@+id/drawerAvatar" android:layout_width="64dp" android:layout_height="64dp"
             android:background="@drawable/avatar_bg" android:gravity="center"
-            android:textColor="#FFFFFF" android:textStyle="bold" android:text="M"/>
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:layout_marginStart="10dp"
-            android:text="Chat Manager" android:textColor="@color/tg_text"
-            android:textSize="17sp" android:textStyle="bold"/>
-        <Button android:id="@+id/logoutBtn" android:layout_width="wrap_content" android:layout_height="36dp"
-            android:text="↪" android:background="@drawable/send_bg" android:textColor="#FFFFFF"
-            android:textSize="16sp" android:minWidth="36dp" android:padding="0dp"/>
+            android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"
+            android:layout_marginTop="24dp"/>
+        <TextView android:id="@+id/drawerName" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/tg_text" android:textSize="17sp" android:textStyle="bold"
+            android:layout_marginTop="10dp"/>
+        <TextView android:id="@+id/drawerUser" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/tg_muted" android:textSize="13sp"/>
+        <Button android:id="@+id/drawerNewChat" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Новый чат" android:background="@android:color/transparent"
+            android:textColor="@color/tg_text" android:gravity="start|center_vertical" android:layout_marginTop="20dp"/>
+        <Button android:id="@+id/drawerNewGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Новая группа" android:background="@android:color/transparent"
+            android:textColor="@color/tg_text" android:gravity="start|center_vertical"/>
+        <Button android:id="@+id/drawerProfile" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Мой профиль" android:background="@android:color/transparent"
+            android:textColor="@color/tg_text" android:gravity="start|center_vertical"/>
+        <Button android:id="@+id/drawerLogout" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Выйти" android:background="@android:color/transparent"
+            android:textColor="#FF6B6B" android:gravity="start|center_vertical" android:layout_marginTop="16dp"/>
     </LinearLayout>
-
-    <ListView android:id="@+id/chatListView" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1"
-        android:divider="#202B38" android:dividerHeight="1dp"
-        android:cacheColorHint="@android:color/transparent"/>
-
-    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
-        android:orientation="horizontal" android:background="@color/tg_header">
-        <Button android:id="@+id/navChats" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:text="💬 Чата" android:background="@android:color/transparent"
-            android:textColor="@color/tg_blue" android:textSize="11sp"/>
-        <Button android:id="@+id/navPeople" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:text="👥 Люди" android:background="@android:color/transparent"
-            android:textColor="@color/tg_muted" android:textSize="11sp"/>
-        <Button android:id="@+id/navProfile" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:text="⚙ Профиль" android:background="@android:color/transparent"
-            android:textColor="@color/tg_muted" android:textSize="11sp"/>
-    </LinearLayout>
-</LinearLayout>
+</FrameLayout>
