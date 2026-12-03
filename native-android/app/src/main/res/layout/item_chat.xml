@@ -2,7 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:padding="10dp" android:background="@color/tg_bg">
+    android:padding="10dp" android:layout_marginStart="6dp" android:layout_marginEnd="6dp"
+    android:background="@drawable/row_bg">
 
     <TextView android:id="@+id/chatAvatar" android:layout_width="44dp" android:layout_height="44dp"
         android:background="@drawable/avatar_bg" android:gravity="center"

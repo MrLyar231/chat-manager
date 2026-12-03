@@ -77,6 +77,9 @@ public class MessageAdapter extends BaseAdapter {
             text.setText(s);
         }
 
+        TextView time = v.findViewById(R.id.messageTime);
+        String created = m.optString("created_at", "");
+        time.setText(created.length() >= 16 ? created.substring(11, 16) : "");
         String rs = formatReactions(m.optString("reactions", ""));
         reactions.setText(rs);
         reactions.setVisibility(rs.isEmpty() ? View.GONE : View.VISIBLE);

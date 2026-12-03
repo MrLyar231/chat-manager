@@ -31,13 +31,8 @@ public class ProfileActivity extends Activity {
         EditText bio = findViewById(R.id.profileBio);
 
         load(name, user, bio);
-
-        findViewById(R.id.pickAvatarBtn).setOnClickListener(v -> {
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("image/*");
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            startActivityForResult(Intent.createChooser(i, "Выберите фото"), PICK_IMAGE);
-        });
+        findViewById(R.id.backBtn).setOnClickListener(v -> finish());
+        findViewById(R.id.pickAvatarBtn).setOnClickListener(v -> pickImage());
 
         findViewById(R.id.saveProfileBtn).setOnClickListener(v -> {
             String n = name.getText().toString().trim();
@@ -81,7 +76,7 @@ public class ProfileActivity extends Activity {
                             Bitmap bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                             avatarView.setText("");
                             avatarView.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(),
-                                    Bitmap.createScaledBitmap(bm, 80, 80, true)));
+                                    Images.circular(bm)));
                         } catch (Exception ignored) {}
                     }
                 });
@@ -105,8 +100,26 @@ public class ProfileActivity extends Activity {
             bm.compress(Bitmap.CompressFormat.JPEG, 82, out);
             avatarData = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.DEFAULT);
             avatarView.setText("");
-            avatarView.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), bm));
-        } catch (Exception e) { toast("Не удалось прочитать фото"); }
+            avatarView.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), Images.circular(bm)));
+        } catch (Exception e) { toast("Не удалось прочитать фото: " + e.getMessage()); }
+    }
+
+    private void pickImage() {
+        Intent get = new Intent(Intent.ACTION_GET_CONTENT);
+        get.setType("image/*");
+        get.addCategory(Intent.CATEGORY_OPENABLE);
+        if (get.resolveActivity(getPackageManager()) != null) {
+            startActivityForResult(get, PICK_IMAGE);
+            return;
+        }
+        Intent pick = new Intent(Intent.ACTION_PICK,
+                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        pick.setType("image/*");
+        if (pick.resolveActivity(getPackageManager()) != null) {
+            startActivityForResult(pick, PICK_IMAGE);
+        } else {
+            toast("На устройстве нет приложения-галереи");
+        }
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }

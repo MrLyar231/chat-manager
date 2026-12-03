@@ -66,7 +66,7 @@ public class UserProfileActivity extends Activity {
                             Bitmap bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                             av.setText("");
                             av.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(),
-                                    Bitmap.createScaledBitmap(bm, 88, 88, true)));
+                                    Images.circular(bm)));
                         } catch (Exception ignored) {}
                     } else {
                         String color = u.optString("avatar_color", "#4fa8f5");

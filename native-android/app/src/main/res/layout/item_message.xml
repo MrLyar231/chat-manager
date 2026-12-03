@@ -16,6 +16,9 @@
         android:textColor="@color/tg_text" android:textSize="14sp"
         android:background="@drawable/bubble_in"/>
 
+    <TextView android:id="@+id/messageTime" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/tg_muted" android:textSize="9sp" android:layout_marginTop="2dp"/>
+
     <TextView android:id="@+id/messageReactions" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:textColor="@color/tg_blue" android:textSize="12sp" android:layout_margin="4dp"
         android:background="@drawable/reaction_bg" android:paddingStart="8dp" android:paddingEnd="8dp"
