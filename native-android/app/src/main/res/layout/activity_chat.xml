@@ -15,7 +15,7 @@
             android:textColor="#FFFFFF" android:textStyle="bold"/>
         <TextView android:id="@+id/chatTitle" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:layout_marginStart="10dp"
-            android:textColor="@color/tg_text" android:textSize="16sp" android:textStyle="bold"
+            android:textColor="@color/tg_on_header" android:textSize="16sp" android:textStyle="bold"
             android:maxLines="1" android:ellipsize="end"/>
         <Button android:id="@+id/chatMore" android:layout_width="36dp" android:layout_height="36dp"
             android:text="⋯" android:background="@android:color/transparent" android:textColor="#FFFFFF"

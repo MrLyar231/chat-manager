@@ -18,7 +18,7 @@
                 android:textColor="#FFFFFF" android:textStyle="bold" android:text="M"/>
             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:layout_marginStart="10dp"
-                android:text="Chat Manager" android:textColor="@color/tg_text"
+                android:text="Chat Manager" android:textColor="@color/tg_on_header"
                 android:textSize="17sp" android:textStyle="bold"/>
             <Button android:id="@+id/newGroupBtn" android:layout_width="36dp" android:layout_height="36dp"
                 android:text="+" android:background="@drawable/send_bg" android:textColor="#FFFFFF"
@@ -48,7 +48,7 @@
         android:background="#99000000" android:visibility="gone"/>
 
     <LinearLayout android:id="@+id/drawer" android:layout_width="280dp" android:layout_height="match_parent"
-        android:orientation="vertical" android:background="@color/tg_header" android:padding="16dp">
+        android:orientation="vertical" android:background="@color/tg_bg" android:padding="16dp">
         <TextView android:id="@+id/drawerAvatar" android:layout_width="64dp" android:layout_height="64dp"
             android:background="@drawable/avatar_bg" android:gravity="center"
             android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"

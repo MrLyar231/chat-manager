@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tg_bg">#0E1621</color>
-    <color name="tg_header">#17212B</color>
-    <color name="tg_card">#17212B</color>
+    <!-- Палитра Telegram -->
+    <color name="tg_bg">#FFFFFF</color>
+    <color name="tg_header">#3390EC</color>
+    <color name="tg_header_dark">#2B7FD4</color>
+    <color name="tg_on_header">#FFFFFF</color>
+    <color name="tg_card">#FFFFFF</color>
     <color name="tg_blue">#3390EC</color>
-    <color name="tg_blue_dark">#2B5278</color>
-    <color name="tg_text">#FFFFFF</color>
-    <color name="tg_muted">#7F91A4</color>
-    <color name="tg_bubble_in">#182533</color>
-    <color name="tg_bubble_out">#2B5278</color>
-    <color name="tg_stroke">#2B5278</color>
+    <color name="tg_text">#000000</color>
+    <color name="tg_muted">#707579</color>
+    <color name="tg_bubble_in">#FFFFFF</color>
+    <color name="tg_bubble_out">#E1FFC7</color>
+    <color name="tg_stroke">#E6E7E9</color>
+    <color name="tg_danger">#E53935</color>
 </resources>
