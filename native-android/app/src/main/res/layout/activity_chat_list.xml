@@ -64,6 +64,9 @@
         <Button android:id="@+id/drawerNewGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Новая группа" android:background="@android:color/transparent"
             android:textColor="@color/tg_text" android:gravity="start|center_vertical"/>
+        <Button android:id="@+id/drawerSaved" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="⭐ Избранное (хранилище)" android:background="@android:color/transparent"
+            android:textColor="@color/tg_text" android:gravity="start|center_vertical"/>
         <Button android:id="@+id/drawerProfile" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Мой профиль" android:background="@android:color/transparent"
             android:textColor="@color/tg_text" android:gravity="start|center_vertical"/>

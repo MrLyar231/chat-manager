@@ -3,6 +3,7 @@ package com.reifly.chatmanager;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -48,7 +49,7 @@ public class ChatActivity extends Activity {
             CharSequence[] opts = mine
                     ? new CharSequence[]{"Копировать", "Реакция", "Изменить", "Удалить"}
                     : new CharSequence[]{"Копировать", "Реакция"};
-            new android.app.AlertDialog.Builder(this).setItems(opts, (d, which) -> {
+            Sheet.show(this, "Сообщение", opts, (d, which) -> {
                 if (which == 0) {
                     android.content.ClipboardManager cb = (android.content.ClipboardManager)
                             getSystemService(CLIPBOARD_SERVICE);
@@ -78,17 +79,20 @@ public class ChatActivity extends Activity {
                             }).start())
                             .setNegativeButton("Отмена", null).show();
                 }
-            }).show();
+            });
             return true;
         });
 
         findViewById(R.id.backBtn).setOnClickListener(v -> finish());
+        View chatInfoHeader = findViewById(R.id.chatTitle);
+        chatInfoHeader.setOnClickListener(v -> openChatInfo());
+        findViewById(R.id.chatAvatar).setOnClickListener(v -> openChatInfo());
         findViewById(R.id.chatMore).setOnClickListener(v -> {
             boolean group = getIntent().getBooleanExtra("isGroup", false);
             CharSequence[] opts = group
                     ? new CharSequence[]{"Участники", "Покинуть чат"}
                     : new CharSequence[]{"Участники"};
-            new android.app.AlertDialog.Builder(this).setTitle("Чат").setItems(opts, (d, w) -> {
+            Sheet.show(this, "Чат", opts, (d, w) -> {
                 if (w == 0) {
                     new Thread(() -> {
                         try {
@@ -105,17 +109,16 @@ public class ChatActivity extends Activity {
                         } catch (Exception e) { final String m = e.getMessage(); runOnUiThread(() -> toast(m)); }
                     }).start();
                 }
-            }).show();
+            });
         });
         findViewById(R.id.attachBtn).setOnClickListener(v ->
-            new android.app.AlertDialog.Builder(this)
-                .setTitle("Прикрепить")
-                .setItems(new CharSequence[]{"🖼 Фото", "🎬 Видео со звуком", "⭕ Кружок", "😊 Стикер"}, (d, w) -> {
+            Sheet.show(this, "Прикрепить",
+                new CharSequence[]{"🖼 Фото", "🎬 Видео со звуком", "⭕ Кружок", "😊 Стикер"}, (d, w) -> {
                     if (w == 0) pick(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*", PICK_MEDIA);
                     else if (w == 1) pick(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*", PICK_VIDEO);
                     else if (w == 2) pick(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*", PICK_CIRCLE);
                     else showStickerPicker();
-                }).show()
+                })
         );
         EditText input = findViewById(R.id.messageEdit);
         findViewById(R.id.sendBtn).setOnClickListener(v -> {
@@ -239,21 +242,18 @@ public class ChatActivity extends Activity {
     private static final String[] PACK_NAMES = {"Смайлы", "Сердца", "Животные", "Мои стикеры", "＋ Создать стикер"};
 
     private void showStickerPicker() {
-        new android.app.AlertDialog.Builder(this).setTitle("Стикеры")
-            .setItems(PACK_NAMES, (d, w) -> {
-                if (w < 3) {
-                    CharSequence[] pack = STICKER_PACKS[w];
-                    new android.app.AlertDialog.Builder(this).setTitle(PACK_NAMES[w])
-                        .setItems(pack, (dd, ww) -> sendSticker(pack[ww].toString())).show();
-                } else if (w == 3) {
-                    String[] mine = myStickers();
-                    if (mine.length == 0) { toast("Своих стикеров пока нет"); return; }
-                    new android.app.AlertDialog.Builder(this).setTitle("Мои стикеры")
-                        .setItems(mine, (dd, ww) -> sendMedia(mine[ww], "sticker")).show();
-                } else {
-                    pick(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*", ADD_STICKER);
-                }
-            }).show();
+        Sheet.show(this, "Стикеры", PACK_NAMES, (d, w) -> {
+            if (w < 3) {
+                CharSequence[] pack = STICKER_PACKS[w];
+                Sheet.show(this, PACK_NAMES[w], pack, (dd, ww) -> sendSticker(pack[ww].toString()));
+            } else if (w == 3) {
+                String[] mine = myStickers();
+                if (mine.length == 0) { toast("Своих стикеров пока нет"); return; }
+                Sheet.show(this, "Мои стикеры", mine, (dd, ww) -> sendMedia(mine[ww], "sticker"));
+            } else {
+                pick(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*", ADD_STICKER);
+            }
+        });
     }
 
     private String[] myStickers() {
@@ -340,6 +340,43 @@ public class ChatActivity extends Activity {
         pickerDialog.show();
     }
     private android.app.AlertDialog pickerDialog;
+
+    private void openChatInfo() {
+        new Thread(() -> {
+            try {
+                JSONObject info = Api.get("/chats/" + chatId + "/members", this);
+                JSONArray arr = info.getJSONArray("members");
+                JSONObject me = Api.get("/me", this);
+                int myId = me.optInt("id", Api.userId(this));
+                if (arr.length() > 2) {
+                    Intent i = new Intent(this, GroupInfoActivity.class);
+                    i.putExtra("chatId", chatId);
+                    i.putExtra("chatName", getIntent().getStringExtra("chatName"));
+                    runOnUiThread(() -> startActivity(i));
+                } else {
+                    JSONObject peer = null;
+                    for (int k = 0; k < arr.length(); k++) {
+                        JSONObject u = arr.getJSONObject(k);
+                        if (u.optInt("id") != myId) { peer = u; break; }
+                    }
+                    if (peer == null) return;
+                    JSONObject full = Api.get("/users/" + peer.optInt("id"), this);
+                    Intent i = new Intent(this, UserProfileActivity.class);
+                    i.putExtra("userId", full.optInt("id"));
+                    i.putExtra("username", full.optString("username"));
+                    i.putExtra("displayName", full.optString("display_name", full.optString("username")));
+                    i.putExtra("bio", full.optString("bio", ""));
+                    i.putExtra("avatarColor", full.optString("avatar_color", "#4fa8f5"));
+                    i.putExtra("avatar", full.optString("avatar", ""));
+                    i.putExtra("publicKey", full.optString("public_key", ""));
+                    runOnUiThread(() -> startActivity(i));
+                }
+            } catch (Exception e) {
+                final String m = e.getMessage();
+                runOnUiThread(() -> toast(m == null ? "Ошибка" : m));
+            }
+        }).start();
+    }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 }

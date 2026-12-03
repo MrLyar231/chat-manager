@@ -36,6 +36,7 @@ public class ChatListActivity extends Activity {
         overlay.setOnClickListener(v -> toggleDrawer(false));
         findViewById(R.id.drawerNewChat).setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
         findViewById(R.id.drawerNewGroup).setOnClickListener(v -> startActivity(new Intent(this, CreateGroupActivity.class)));
+        findViewById(R.id.drawerSaved).setOnClickListener(v -> openSaved());
         findViewById(R.id.drawerProfile).setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
         findViewById(R.id.drawerLogout).setOnClickListener(v -> {
             Api.saveToken(this, "");
@@ -63,6 +64,25 @@ public class ChatListActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); load(); }
+
+    private void openSaved() {
+        new Thread(() -> {
+            try {
+                JSONObject saved = Api.get("/saved", this);
+                runOnUiThread(() -> {
+                    Intent i = new Intent(this, ChatActivity.class);
+                    i.putExtra("chatId", saved.optInt("id"));
+                    i.putExtra("chatName", "Избранное");
+                    i.putExtra("isGroup", false);
+                    i.putExtra("isSaved", true);
+                    startActivity(i);
+                });
+            } catch (Exception e) {
+                final String m = e.getMessage();
+                runOnUiThread(() -> toast(m == null ? "Ошибка" : m));
+            }
+        }).start();
+    }
 
     private void toggleDrawer(boolean open) {
         drawer.animate().translationX(open ? 0 : -drawerWidth).setDuration(220);

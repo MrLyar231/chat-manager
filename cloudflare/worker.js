@@ -91,6 +91,7 @@ export class ChatRoom extends DurableObject {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         is_group INTEGER NOT NULL DEFAULT 0,
+        is_saved INTEGER NOT NULL DEFAULT 0,
         created_at TEXT DEFAULT (datetime('now'))
       );
       CREATE TABLE IF NOT EXISTS chat_members (
@@ -132,6 +133,7 @@ export class ChatRoom extends DurableObject {
       ['messages', 'reply_to', 'INTEGER'], ['messages', 'reactions', 'TEXT'],
       ['messages', 'edited', 'INTEGER DEFAULT 0'], ['messages', 'deleted', 'INTEGER DEFAULT 0'],
       ['messages', 'media', 'TEXT'], ['messages', 'media_type', 'TEXT'], ['messages', 'duration', 'INTEGER'],
+      ['chats', 'is_saved', 'INTEGER DEFAULT 0'],
     ]) {
       const cols = this.sql.exec(`PRAGMA table_info(${table})`).toArray();
       if (!cols.some((c) => c.name === col)) this.sql.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
@@ -139,6 +141,7 @@ export class ChatRoom extends DurableObject {
     // Ключ в нижнем регистре для входа; отображаемое имя сохраняет оригинальный регистр
     this.sql.exec('UPDATE users SET username_key = lower(username) WHERE username_key IS NULL');
     this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_key ON users(username_key)');
+    this.sql.exec("UPDATE chats SET is_saved = 1 WHERE name = 'Избранное'");
     const g = this.sql.exec("SELECT id FROM chats WHERE name = 'Общий чат'").toArray();
     if (!g.length) this.sql.exec("INSERT INTO chats (name, is_group) VALUES ('Общий чат', 1)");
   }
@@ -194,11 +197,14 @@ export class ChatRoom extends DurableObject {
     if (path === '/api/username' && method === 'POST') return this.changeUsername(user, body);
     if (path === '/api/keys' && method === 'POST') return this.saveKeys(user, body);
     if (path === '/api/chats' && method === 'GET') return this.getChats(user);
+    const userIdRoute = path.match(/^\/api\/users\/(\d+)$/);
+    if (userIdRoute && method === 'GET') return this.publicProfile(Number(userIdRoute[1]));
     if (path === '/api/users' && method === 'GET') return this.searchUsers(user, url.searchParams.get('q'));
     if (path === '/api/contacts' && method === 'GET') return this.getContacts(user);
     if (path === '/api/sessions' && method === 'GET') return this.getSessions(user);
     if (path === '/api/sessions/revoke' && method === 'POST') return this.revokeSession(user, body);
     if (path === '/api/sessions/revoke-others' && method === 'POST') return this.revokeOthers(user);
+    if (path === '/api/saved' && method === 'GET') return this.getSaved(user);
     if (path === '/api/chats' && method === 'POST') return this.createChat(user, body);
 
     const m = path.match(/^\/api\/chats\/(\d+)\/messages$/);
@@ -381,6 +387,20 @@ export class ChatRoom extends DurableObject {
     });
   }
 
+  getSaved(user) {
+    let chat = this.sql.exec(`
+      SELECT c.* FROM chats c JOIN chat_members cm ON cm.chat_id = c.id
+      WHERE cm.user_id = ? AND c.is_saved = 1 LIMIT 1
+    `, user.id).toArray()[0];
+    if (!chat) {
+      chat = this.sql.exec(`
+        INSERT INTO chats (name, is_group, is_saved) VALUES ('Избранное', 0, 1) RETURNING *
+      `).toArray()[0];
+      this.sql.exec('INSERT OR IGNORE INTO chat_members (chat_id, user_id) VALUES (?, ?)', chat.id, user.id);
+    }
+    return json(chat);
+  }
+
   getChats(user) {
     return json(this.sql.exec(`
       SELECT c.id, c.name, c.is_group,
@@ -392,9 +412,17 @@ export class ChatRoom extends DurableObject {
         (SELECT u2.public_key FROM chat_members cm2 JOIN users u2 ON u2.id = cm2.user_id
           WHERE cm2.chat_id = c.id AND cm2.user_id != ? LIMIT 1) AS peer_public_key
       FROM chats c JOIN chat_members cm ON cm.chat_id = c.id
-      WHERE cm.user_id = ?
+      WHERE cm.user_id = ? AND c.is_saved = 0
       ORDER BY COALESCE((SELECT MAX(id) FROM messages WHERE chat_id = c.id), 0) DESC
     `, user.id, user.id, user.id).toArray());
+  }
+
+  publicProfile(id) {
+    const u = this.sql.exec(`
+      SELECT id, username, display_name, bio, avatar_color, avatar, public_key FROM users WHERE id = ?
+    `, id).toArray()[0];
+    if (!u) return fail('Пользователь не найден', 404);
+    return json(u);
   }
 
   getContacts(user) {

@@ -800,7 +800,7 @@ function renderProfile(){
       <button class="btn sec" id="editProfile" style="margin-top:12px;font-size:13px">Изменить профиль</button>
     </div>
     <div class="card" style="padding:0 14px">
-      <div class="settings-row" style="cursor:pointer" id="savedRow"><span>${I.star} Избранное</span><span class="hint">›</span></div>
+      <div class="settings-row" style="cursor:pointer" id="savedRow"><span>${I.star} Избранное · хранилище</span><span class="hint">›</span></div>
       <div class="settings-row"><span>${I.moon} Тёмная тема</span><div class="switch ${theme==='dark'?'on':''}" id="themeSw"></div></div>
       <div class="settings-row"><span>⚫ AMOLED — чёрный экран</span><div class="switch ${theme==='amoled'?'on':''}" id="amoledSw"></div></div>
       <div class="settings-row" style="cursor:pointer" id="recoveryRow"><span>🔑 Код восстановления</span><span class="hint">›</span></div>
@@ -1015,15 +1015,36 @@ function profileEditSheet(){
 }
 
 async function openSaved(){
-  let saved = chats.find(c => c.name === 'Избранное');
-  if (!saved) {
-    try {
-      const c = await api('/chats', {method:'POST', body:JSON.stringify({name:'Избранное', memberIds:[]})});
-      await loadChats();
-      saved = chats.find(x => x.id === c.id);
-    } catch(e) { return notify(e.message); }
-  }
-  openChat(saved);
+  try {
+    const saved = await api('/saved');
+    openChat({...saved, name:'Избранное', is_group:false, is_saved:true});
+  } catch(e) { notify(e.message); }
+}
+
+async function userProfileSheet(userId){
+  try {
+    const u = await api('/users/' + userId);
+    const o = document.createElement('div');
+    o.className = 'overlay';
+    o.innerHTML = `<div class="sheet">
+      <div style="text-align:center;margin-bottom:14px">
+        <div class="avatar" style="width:72px;height:72px;margin:0 auto 10px;background:${esc(u.avatar_color||'#4fa8f5')}">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:initial(u.display_name||u.username)}</div>
+        <div style="font-weight:700;font-size:18px">${esc(u.display_name||u.username)}</div>
+        <div class="hint">@${esc(u.username)}</div>
+        ${u.bio?`<div class="hint" style="margin-top:8px">${esc(u.bio)}</div>`:''}
+      </div>
+      <div class="actions"><button class="sec" id="upClose">Закрыть</button><button class="btn" id="upWrite">Написать</button></div>
+    </div>`;
+    document.body.appendChild(o);
+    o.onclick = e => { if (e.target === o) o.remove(); };
+    o.querySelector('#upClose').onclick = () => o.remove();
+    o.querySelector('#upWrite').onclick = async () => {
+      try {
+        const c = await api('/chats', {method:'POST', body:JSON.stringify({name:'@'+u.username, memberIds:[u.id]})});
+        o.remove(); await loadChats(); openChat(chats.find(x => x.id === c.id));
+      } catch(e) { notify(e.message); }
+    };
+  } catch(e) { notify(e.message); }
 }
 
 /* ============ СЕССИИ ============ */
@@ -1313,10 +1334,12 @@ async function groupProfileSheet(chat){
     const data = await api(`/chats/${chat.id}/members`);
     o.querySelector('#gpSub').textContent = `${data.members.length} участник(ов)`;
     o.querySelector('#gpMembers').innerHTML = data.members.map(u => `
-      <div class="row" style="cursor:default">
+      <button class="row" data-uid="${u.id}">
         ${av(u, 'sm', online.includes(u.id))}
         <div class="info"><div class="n">${esc(u.display_name||u.username)}</div><div class="p">@${esc(u.username)}</div></div>
-      </div>`).join('');
+        <div class="muted" style="font-size:18px">›</div>
+      </button>`).join('');
+    o.querySelectorAll('[data-uid]').forEach(b => b.onclick = () => userProfileSheet(Number(b.dataset.uid)));
   } catch(e) { o.querySelector('#gpMembers').innerHTML = `<div class="hint">${esc(e.message)}</div>`; }
 }
 
